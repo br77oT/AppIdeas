@@ -536,7 +536,7 @@ Code Explainer:
 
 Logo jump:
 
-- Should: Ctrl+click on the brand logo asks the server to tell SlickRun (`localhost:16012`, token from `~/.config/slickrun/token`) to focus the project's Claude-in-Browser tile; fall back to the tile host directly. The gesture is swallowed so the click does nothing else. The logo's tooltip says so.
+- Should: Ctrl+click on the brand logo asks the server to tell SlickRun (`localhost:16012`, token from `<config-dir>/slickrun/token`) to focus the project's Claude-in-Browser tile; fall back to the tile host directly. The gesture is swallowed so the click does nothing else. The logo's tooltip says so.
 
 ### 5.22 Dock (bottom)
 
