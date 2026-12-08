@@ -73,7 +73,7 @@ There are no accounts and no multi-user features. Everything runs on localhost.
 | **Alias** | An action that points at another action by name. Aliases are followed up to 10 deep. |
 | **Group reference** (`@name`) | Inside a URL list, `@name` pulls in the URLs of another action (an open-urls group, a tab-or-open fallback list, or a plain url/web action). Nests up to 5 deep. |
 | **Launcher window** | The 400×400 chromeless browser app window showing the launcher page. Its window title is exactly "SlickRun", which is how the server finds it. |
-| **Launcher profile** | A dedicated browser profile directory (under `~/.config/`) used only for the launcher window, so it is a standalone app window, not a tab in the user's browser. |
+| **Launcher profile** | A dedicated browser profile directory (under `<config-dir>/`) used only for the launcher window, so it is a standalone app window, not a tab in the user's browser. |
 | **Tab Bridge** | The browser extension. One copy per connected browser (Brave, Chrome, Chromium, Vivaldi, Edge can be connected at once). |
 | **Client** | One connected browser instance on the bridge's WebSocket. Has a numeric id and a **label** ("brave", "chrome", …). |
 | **Tab mode** | Typing `tab <text>` (or `tabs …`) in the launcher: the result list shows matching browser tabs instead of actions. |
@@ -423,19 +423,19 @@ The original file has about 170 actions. The categories, with generic examples:
 
 | Category | Typical lines |
 |---|---|
-| Folders | `downloads; ~/Downloads`, `projects; ~/projects` |
+| Folders | `downloads; <downloads-dir>`, `projects; <projects-root>` |
 | Websites and local apps | `github; https://github.com`, `books; http://localhost:<port>/library/` |
 | Search engines with a query | `search; web; https://duckduckgo.com/?q=${q}`, plus a library search, a book-site search and an image-board search |
 | Info snippets | `phone; str; 123-456-7890` |
 | Short aliases | `gs; alias-to; search`, `mail; alias-to; gmail` |
 | System info | `diskspace; run-cli; df -h`, `memory; run-cli; free -h`, `uptime; run-cli; uptime`, a top-RAM-processes script |
 | Window focus by title | `focus-myapp; focuswindow MyApp` (a dozen, mostly IDE project windows) |
-| IDE projects | `wb-myapp; webstormproject; MyApp; ~/projects/MyApp` (over twenty) |
-| Helper scripts (streamed) | `sync; bash; ~/scripts/sync.sh`, file-moving and copying scripts, starting a local server, toggling playback in a reading app, colour temperature on/off |
+| IDE projects | `wb-myapp; webstormproject; MyApp; <projects-root>/MyApp` (over twenty) |
+| Helper scripts (streamed) | `sync; bash; <scripts-dir>/sync.sh`, file-moving and copying scripts, starting a local server, toggling playback in a reading app, colour temperature on/off |
 | Tab jumps | `fd-pitch; tab Pitch`, `notes-tab; findbrave; mynotes` |
 | Focus a tab or open it | webmail accounts, a calendar, a pomodoro site, local apps by port (`ram; tab-or-open; ManageRAM \| http://localhost:<port>/`) |
 | URL groups | `morning; open-urls; https://mail.example.com, https://calendar.example.com` and `morningx; tab-or-open; calendar.example.com \| @morning` |
-| Controlling other local apps | `x-start; run-cli; NO_OPEN=1 ~/apps/x/startup-ui.sh`, plus `-restart`, `-stop`, `-status`. A browser extension's "Start server" button calls these through `/api/run/<name>`, because SlickRun is the always-up process that can restart that app's backend. |
+| Controlling other local apps | `x-start; run-cli; NO_OPEN=1 <projects-root>/x/startup-ui.sh`, plus `-restart`, `-stop`, `-status`. A browser extension's "Start server" button calls these through `/api/run/<name>`, because SlickRun is the always-up process that can restart that app's backend. |
 | Speech and AI helpers | a speech-to-text trigger (section 11.4), a desktop speech-notes app launcher, `gpt; bash; <script> ${q}` to ask a local AI chat app a question, `tw; run-cli; <script> ${q}` to save a quick note in a local notes app |
 | Browser internal pages | `brave-extensions; run-cli; open-browser-url.sh brave-browser brave://extensions` (section 11.3) |
 | Usage | `usage; run-cli; <fetch /api/usage and print counts>` (backs the Usage button) |
@@ -787,8 +787,8 @@ A desktop entry ("SlickRun — Quick launcher with autocomplete", terminal icon)
 | `actions.txt` | app root | the magic words (section 6). Hand-edited; watched for changes. Personal data: keep it out of any public repository, or ship only the sample. |
 | `ui-settings.json` | app root | window settings (9.2), pretty-printed JSON. |
 | `usage.jsonl` | app root | append-only usage log, one JSON object per line (12.2). Personal data. |
-| `token` | `~/.config/slickrun/` | the API token (12.4): 24 random bytes as 48 hex characters and a newline. Folder mode 700, file mode 600. Created on first run if missing; never printed. |
-| launcher profile | `~/.config/slickrun-chrome-profile/` | the browser profile used only by the launcher window. |
+| `token` | `<config-dir>/slickrun/` | the API token (12.4): 24 random bytes as 48 hex characters and a newline. Folder mode 700, file mode 600. Created on first run if missing; never printed. |
+| launcher profile | `<config-dir>/slickrun-chrome-profile/` | the browser profile used only by the launcher window. |
 | `tools/motif-hints` | app root | the compiled window-decoration helper (built on demand). |
 | `startup-ui.log` | app root | server output when started by the launcher script. |
 
@@ -1024,8 +1024,8 @@ Gotchas the notes Must state:
 | PORT | the app port | 16012 |
 | browser command | where url, web, open-urls and fallback windows open | `brave-browser` |
 | launcher browser | the app-window browser, with fallbacks | chromium, then google-chrome, then firefox |
-| launcher profile dir | dedicated profile for the launcher window | `~/.config/slickrun-chrome-profile` |
-| token file | API token location | `~/.config/slickrun/token` |
+| launcher profile dir | dedicated profile for the launcher window | `<config-dir>/slickrun-chrome-profile` |
+| token file | API token location | `<config-dir>/slickrun/token` |
 | IDE executable | for webstormproject actions | (none; must be set) |
 | cib app dir | the Claude in Browser project folder, whose notes give its port | (none; must be set) |
 | STT_KEY, STT_WM_CLASS | speech-to-text script: key and target window class | alt+l, google-chrome |

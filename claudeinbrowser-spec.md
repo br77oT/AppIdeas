@@ -614,11 +614,11 @@ Left column (form):
 - "What do you want to build?": a textarea for the prompt.
 - "Project name — optional, what the tile and sidebar call it": becomes the tile alias.
 - "Folder name — optional": prefilled live from the project name (made into one safe path segment: letters, digits, dot, underscore, space and hyphen kept, spaces to hyphens, no leading dots or hyphens, at most 60 characters), or, without a name, from the prompt as a **slug** (lowercase words, drop stop words such as articles, pronouns and filler like "make, build, app, tool, simple", keep the first four, join with hyphens, at most 40 characters, "project" if nothing is left). Typing in it stops the auto-fill.
-- The parent path as a **breadcrumb** (`~/dev / Group /`), each segment clickable to go back up.
+- The parent path as a **breadcrumb** (`<projects-root> / Group /`), each segment clickable to go back up.
 - "Already in here": pills for each sub-folder of the current parent; click steps into it. A pill matching the folder name being typed turns red (the server would otherwise quietly create `name-2`).
-- A hint: "Creates ~/dev/…/name, then opens a Claude tile in it with this prompt already sent."
+- A hint: "Creates <projects-root>/…/name, then opens a Claude tile in it with this prompt already sent."
 
-Right column (290px): "All folders in ~/dev", a filter, and a two-level tree: the root, each top-level folder (bold, collapsible, with a sub-folder count) and its sub-folders. Click a row to choose it as the parent; the current one is highlighted with a green left bar; a name collision is red.
+Right column (290px): "All folders in <projects-root>", a filter, and a two-level tree: the root, each top-level folder (bold, collapsible, with a sub-folder count) and its sub-folders. Click a row to choose it as the parent; the current one is highlighted with a green left bar; a name collision is red.
 
 Create (button, Ctrl+Enter, or Enter in the name fields):
 1. Post prompt, name and parent to the host. The host creates a new folder (never reuses one: `name`, then `name-2` … `name-99`).
@@ -830,7 +830,7 @@ On exit: log the exit code and the tail, send `{type:"exit", code}` and close th
 
 ### 8.6 Capturing the conversation id
 
-Claude Code writes each conversation to a transcript file in a per-folder directory under the user's Claude config (`~/.claude/projects/<folder path with every non-alphanumeric character replaced by "-">/<uuid>.jsonl`). After spawning, check once a second for up to 60 s for a transcript file that was not there before the spawn; the newest new one is this session's conversation id. This lets a later resume target exactly this conversation instead of "whatever ran last in this folder".
+Claude Code writes each conversation to a transcript file in a per-folder directory under the user's Claude config (`<claude-config-dir>/projects/<folder path with every non-alphanumeric character replaced by "-">/<uuid>.jsonl`). After spawning, check once a second for up to 60 s for a transcript file that was not there before the spawn; the newest new one is this session's conversation id. This lets a later resume target exactly this conversation instead of "whatever ran last in this folder".
 
 ### 8.7 Archive of ended sessions
 
@@ -1027,7 +1027,7 @@ A check is one of: decided by the host (needs host helpers), a cheap file-existe
 The scan runs in a worker thread, shares one in-flight run, and saves its result to a file. `GET /api/compliance` returns the last scan (or `{at:0}`), `POST /api/compliance/scan` scans now.
 
 Page:
-- Header: "scanned 3 min ago · 4.5s", **Scan**, a filter, a segmented **All / ~/dev / Mini** source switch (default ~/dev), **Failing only**.
+- Header: "scanned 3 min ago · 4.5s", **Scan**, a filter, a segmented **All / <projects-root> / Mini** source switch (default <projects-root>), **Failing only**.
 - Table: #, icon, App (with a mini tag and the category), one ✓ / ✗ column per check (tooltip: label, yes/no, detail), Score "3/4" (highlighted when full).
 - Column headers show a tally ("12/40") and sort on click (again reverses). Default sort by score. View choices remembered.
 - Click a row: go to the app's Claude tile.
@@ -1286,7 +1286,7 @@ curl -s -X POST 'localhost:3131/goto?name=ProjectA'
 |---|---|---|
 | `PORT` | 3131 | Host port. |
 | `CLAUDE_DIR` | home | Default working folder for sessions. |
-| `CIB_DEV_ROOT` (suggested) | `~/dev` | Projects root (apps list, insp, new project, scans). Hard-coded in the original. |
+| `CIB_DEV_ROOT` (suggested) | `<projects-root>` | Projects root (apps list, insp, new project, scans). Hard-coded in the original. |
 | `CIB_MINI_ROOT` (suggested) | none | Secondary projects root. Hard-coded in the original. |
 | `TTS_HOST`, `TTS_PORT`, `TTS_URL` | 127.0.0.1, 4006 | Speech service. |
 | `TTS_START` (suggested) | none | Hint shown when the speech service is down. |

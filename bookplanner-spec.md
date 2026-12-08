@@ -1201,7 +1201,7 @@ A 560px panel with a real terminal running a Claude Code session in the document
 4. Returns `{dir, ws, http, up}`: the folder, the CIB WebSocket and HTTP addresses, and whether CIB answers (`GET /sessions` with a 2 s timeout). The CIB port is read from that tool's `startup-ui.notes.md` (`PORT:` line), default 3131.
 
 **Panel:**
-- Header: "Claude", subtitle "Claude Code · ~/<folder path>". Buttons: **New session** (starts a fresh one; the old keeps running in CIB), **End** (kills the session), hide.
+- Header: "Claude", subtitle "Claude Code · <folder path>". Buttons: **New session** (starts a fresh one; the old keeps running in CIB), **End** (kills the session), hide.
 - Body: an xterm terminal. Background `#14171a`, text `#e6e6e6`, 13px system monospace, 5000 lines of scrollback. It fits the panel and reports its size on resize.
 - **Session:** the CIB session id is remembered per document in browser storage, so reopening reattaches.
   - Hiding the panel, leaving the document or closing the page **parks** the session (it keeps running) instead of ending it.
@@ -1501,7 +1501,7 @@ One Server-Sent Events stream, `GET /api/events`:
 ### 14.2 Launcher convention
 
 The project root has the machine-wide launcher pair:
-- `startup-ui.sh`: a thin wrapper that sets `NAME=bookplanner`, `PORT=10225`, `HEALTH_PATH=/api/health`, `LOG=server.log`, a 90 s ready timeout, and a start function, then sources the shared library (`$STARTUP_UI_LIB`, default `~/.claude/skills/startup-ui/lib.sh`).
+- `startup-ui.sh`: a thin wrapper that sets `NAME=bookplanner`, `PORT=10225`, `HEALTH_PATH=/api/health`, `LOG=server.log`, a 90 s ready timeout, and a start function, then sources the shared library (`$STARTUP_UI_LIB`, default `<claude-config-dir>/skills/startup-ui/lib.sh`).
   - The start function installs dependencies if missing, builds the client, then starts `node server/index.js` detached (`setsid nohup`) with output appended to `server.log`.
   - Flags (from the library): none = start if down and open the browser; `--status` (exit 0 when up); `--stop`; `--port`; `-f` (restart and rebuild); `NO_OPEN=1` (headless); `PORT=` to override.
 - `startup-ui.notes.md`: the first line `PORT: 10225` is machine-read. It also gives the URL, the start/stop/status commands, how the app starts, where data lives, the companion services (Claude socket server, TTSLite and where to start it), and gotchas: client changes need `-f` to rebuild; start-up failures land in `server.log`; the style rules live in one file read on every call.
