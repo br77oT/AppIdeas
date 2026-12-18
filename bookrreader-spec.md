@@ -1460,7 +1460,7 @@ Exit: any article can be heard in place, or saved and heard later.
 3. The Read Later server still looks for the sign-in code and login page in folders that have since moved, so it probably cannot start.
 4. Do not copy how the first version handles imported and saved HTML. Follow the clean-up and sandbox rules in section 21.
 5. Read Later clears its port at start by killing whatever holds it. The old root `run.sh` does the same with patterns and ports. Both can stop unrelated programs.
-6. The PIN shipped in the source works until someone changes it.
+6. Follow section 21 for the network PIN rather than the first version.
 7. The summary panel has no cancel button, although the logic for it exists.
 8. Opening the Picture panel closes Notes, although the picture belongs to a note.
 9. Jumping from Beside or Learn during a slide show does not reveal the slide that holds the target.
