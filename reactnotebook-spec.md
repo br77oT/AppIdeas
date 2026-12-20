@@ -1,6 +1,6 @@
 # React Notebook: product and functional specification
 
-Version 1. A requirements document for rebuilding the app from scratch. It describes behaviour, screens, data, flows and look. It deliberately contains no source code. Where it names a library, that is a recommendation, not a requirement.
+Version 2. A requirements document for rebuilding the app from scratch. It describes behaviour, screens, data, flows and look. It deliberately contains no source code. Where it names a library, that is a recommendation, not a requirement.
 
 How to read it:
 - "Must" marks behaviour the rebuild needs in order to be equivalent.
@@ -64,7 +64,7 @@ There are no accounts, no auth and no multi-user features. Everything runs on lo
 | Term | Meaning |
 |---|---|
 | **Notebook** | One `<name>.notebook.json` file under `notebooks/`, possibly in a subfolder. It holds a display name, an ordered list of cells, a linking mode, a few per-notebook settings and the notebook's Ask Claude conversation. |
-| **Notebook file id** | The notebook's path relative to `notebooks/`, with `/` separators, for example `interview/Senior React hooks interview.notebook.json`. Used in the URL (without the suffix) and in every API call. |
+| **Notebook file id** | The notebook's path relative to `notebooks/`, with `/` separators, for example `practice/Hooks basics.notebook.json`. Used in the URL (without the suffix) and in every API call. |
 | **Folder** | A subdirectory of `notebooks/`. Folders may be nested and may be empty. Hidden folders (names starting with `.`) are never listed. |
 | **Cell** | One file-like unit: a module name, code, a kind, a text block above it, and per-cell flags. |
 | **Module name** | The cell's name, shown in its header. Other cells import it by this name. Unique within a notebook (except in project mode, where the file path is the identity). |
@@ -135,12 +135,13 @@ Overlays:
 The notebook pane is a centred reading column at most 1220px wide, padded 24/20/80px. **Wide** mode removes the max width and uses a 16/12/80px gutter.
 
 Responsive rules:
-- Under 1200px wide, the Contents and Snippets rails are hidden; the Ask Claude panel stays.
-- Under 900px wide, everything stacks into one column and the left column loses its sticky, full-height behaviour.
+- Under 1200px wide, the Contents and Snippets rails are hidden; the Ask Claude panel stays. It then takes the rail's whole height.
+- Under 900px wide, everything stacks into one column and the left column loses its sticky, full-height behaviour. The right rails become a strip 45% of the window high.
+- Under 769px wide, a cell's editor, preview and console stack on top of each other, and follow mode has no effect.
 
 ### 4.2 URL and navigation model
 
-- The open notebook is in the query string: `?nb=<file id without .notebook.json>`, for example `/?nb=interview/Senior%20React%20hooks%20interview`. A link opens that notebook directly.
+- The open notebook is in the query string: `?nb=<file id without .notebook.json>`, for example `/?nb=practice/Hooks%20basics`. A link opens that notebook directly.
 - Opening a notebook from the UI **pushes** a history entry, so Back and Forward move between notebooks. Startup and internal reopen use **replace** or no history change.
 - On startup:
   1. List the notebooks.
@@ -153,7 +154,7 @@ Responsive rules:
 ### 4.3 Top bar
 
 Left to right:
-- **Brand:** the app mark and "React Notebook", 20px bold. Ctrl+click (Cmd+click) on it jumps to this project in the "Claude in Browser" tool (see 12.8); its tooltip says so.
+- **Brand:** "React Notebook" with an atom, 20px bold. The original draws the atom as a text glyph; the rebuild uses the app mark (15.6). Ctrl+click (Cmd+click) on it jumps to this project in the "Claude in Browser" tool (see 12.8); its tooltip says so.
 - **open** select: every notebook by display name; choosing one opens it. With nothing open it shows "select a notebook…".
 - **new notebook** (primary button with a plus icon).
 - spacer.
@@ -203,17 +204,17 @@ Left to right:
 - Opens to the right of the column, over the notebook pane.
 - Title "Recent notebooks" and a close ×.
 - A filter box, focused on open: "Filter, Enter opens the top row". Every word of the filter must appear in the name or file id.
-- The list is every notebook, most recently changed first, numbered. Rows look like the main list but also show the folder ("folder/ · 3 cells · 2h ago").
+- The list is every notebook, most recently changed first, numbered. Rows look like the main list but also show the folder ("folder/ · 3 cells · 2h ago"). The row's tooltip gives the file and the full change time. No match: "No notebook matches that filter."
 - Picking a row opens it and closes the flyout. Escape or a click outside closes it. Opening it refreshes the listing first so dates are current.
 
 ### 4.5 Project files panel (project mode only)
 
-Sits under the Notebooks panel in the left column. Header: "project files · <count>", **new file in the project root** (primary +), **re-read the directory** (⟳), **hide** (◂).
+Sits under the Notebooks panel in the left column. With both panels shown, each gets half the column's height; alone, either takes all of it. Header: "project files · <count>", **new file in the project root** (primary +), **re-read the directory** (⟳), **hide** (◂).
 
 The body is a tree of every file in the project directory (`node_modules` and `.git` left out, at most 3000 files):
 - Rows are numbered in tree order, counting only rows that are visible (closed folders are skipped).
 - A file that is a cell: clicking scrolls to the cell; if the project filter hides the cell, it is opened at the bottom of the list first (see 7.5). Tooltip "Scroll to cell n of N".
-- A file that is not a cell but is text: shown plain; clicking opens it as a cell at the bottom of the list.
+- A file that is not a cell but is text: shown plain; clicking opens it as a cell at the bottom of the list. Only files the scan can open (7.3) should look clickable.
 - A binary file (images, fonts, archives, media, pdf, wasm, lock files): listed for orientation only.
 - Folder rows collapse (remembered per browser) and show a + on hover: **new file in this folder**.
 - Right-click on a file row: "Duplicate <name> here", "Open as a cell" (only if it is not already a cell), "New file in <dir>/".
@@ -223,7 +224,7 @@ The body is a tree of every file in the project directory (`node_modules` and `.
 
 From top to bottom:
 
-1. **Error banner** (when there is one): pink box, red text, rounded 8px. Used for every recoverable error (could not open, could not format, save conflicts, project directory problems).
+1. **Error banner** (when there is one): pink box, red text, rounded 8px. Used for every recoverable error (could not open, could not format, save conflicts, project directory problems). A message must stay until the user dismisses it, a newer one replaces it, or its cause is gone. Refreshing the list or reopening the notebook must not clear it.
 2. **Notebook header** (see 4.7).
 3. **Project bar** (project mode only, see 7.2).
 4. **Cell blocks** in order (see section 5). In project mode the filtered cells come first, then an "opened from files" bar and the opened cells.
@@ -284,7 +285,7 @@ Which settings live where:
 
 Shown while at least one expanded, live cell has its console placed in the dock.
 - A tab strip: the word "console", then one tab per docked cell (its name, plus a ✕ that hides that cell's console).
-- The body shows the front tab's console. Clicking a tab brings it to the front, and so does any mouse-down inside a docked cell.
+- The body shows the front tab's console. Cells that are not rendered (backstage, filtered out, folded practice cells) must not get a tab. Clicking a tab brings it to the front, and so does any mouse-down inside a docked cell.
 - While the dock is shown, the notebook pane gets 330px of bottom padding so the last cell can scroll clear of it.
 - The console stays connected to its own cell's sandbox although it is drawn in the dock.
 
@@ -323,10 +324,10 @@ A practice cell's block is indented 36px under its reference, with a light-blue 
 
 Changing the kind (a select dressed as a header button, highlighted when not component):
 - Switching to script opens the console.
-- If the cell's code is still exactly the old kind's starter code, it is replaced by the new kind's starter.
+- If the cell's code is still exactly a starter for the old kind, it is replaced by the new kind's starter. Compare with every template of that kind, so an untouched default cell is also swapped.
 
 Starter code per kind:
-- component: a counter ("Hello, notebook" and a "Clicked n times" button);
+- component: a counter ("Hello, notebook" and a "Clicked n times" button). This is also the "React app" template. The default "React component" template (5.6) starts as a small `Card` with a `title` prop instead;
 - script: doubles `[1, 2, 3]`, logs it and default-exports it;
 - css: a `.card` rule and a `.title` rule;
 - server: an Express app on port 4317 with CORS, JSON body parsing and `GET /hello` returning a JSON message, logging "listening on http://localhost:4317".
@@ -342,7 +343,7 @@ The header is a wrapping row, light grey (`#fafbfc`) with a bottom line. Left to
 - Small transparent icon buttons:
   - **Copy import**: copies `import <Binding> from "<specifier>";`; the icon becomes a green check for 1.2 s.
   - **Format** with Prettier (TypeScript parser, or CSS for css cells); pulses while busy. A parse error goes to the banner: "Could not format <name>: <message>".
-  - **Compact**: removes blank lines except one directly after a line that closes a block (ends with `}`, optionally followed by `;`, `,`, `)` or `]`). Keeps a trailing newline.
+  - **Compact**: removes blank lines except one directly after a line that closes a block (ends with `}`, optionally followed by `;`, `,`, `)` or `]`). Keeps a trailing newline. It must leave blank lines inside template strings and block comments alone.
 - **start** toggle for the heavy-cell flag: "start" when off, "▶ start: manual" (highlighted) when on.
 - Right-aligned action group:
   - the **kind** picker;
@@ -397,7 +398,7 @@ Five templates:
 
 **Change directory tag (directory mode):** clean the path (segments of letters, digits, `_` and `-`), then relink importers the same way.
 
-**Project mode:** name and folder are the file's; changing either moves the file on disk (keeping its extension, including `.module.css`). Importers are not rewritten. Failure goes to the banner: "Could not move <old> → <new>: <reason>".
+**Project mode:** name and folder are the file's; changing either moves the file on disk (keeping its extension, including `.module.css`). Folder names must be kept exactly, including characters such as `(`, `)`, `[`, `]` and `.` that route folders use; the module-name cleaning rules do not apply to paths. Importers are not rewritten. Failure goes to the banner: "Could not move <old> → <new>: <reason>".
 
 **Move up / down** swaps with the neighbour in the notebook's stored order.
 
@@ -459,15 +460,15 @@ Server and text cells have no console.
 
 **Clearing rule.** The console keeps what the module logged on its first run. Logs are replaced only when the module really re-runs and logs again, not on every no-op recompile: a "restart" signal is held back and delivered just before the next console message.
 
-**Size guard.** Before a logged value reaches the console, values whose JSON exceeds 20,000 characters are cut down: at most 40 array items and 60 object keys, depth 3, strings at 2,000 characters, with a note of what was dropped ("… 1360 more items (1400 total; trimmed by the notebook)"). Cyclic values are always trimmed.
+**Size guard.** Before a logged value reaches the console, values whose JSON exceeds 20,000 characters are cut down: at most 40 array items and 60 object keys, depth 3, strings at 2,000 characters (including a value that is one long string), with a note of what was dropped ("… 1360 more items (1400 total; trimmed by the notebook)"). Cyclic values are always trimmed.
 
 **Inline logs.** Every sandbox gets a console hook that wraps `log`, `info`, `warn`, `error` and `debug`. Each call posts `{type: "rn-console", method, path, line, text}` to the notebook page, where `text` is a compact rendering of the arguments (strings plain at the top level and quoted when nested, functions as "ƒ name", errors as "Name: message", elements as "<tag>", arrays and objects to depth 2 and 20 entries, the whole at most 400 characters). The cell:
 - accepts messages only from its own preview iframe and for its own file;
 - batches them per animation frame (a render loop can log thousands of times a second);
 - keeps the latest value per line and a count of calls;
-- draws a chip at the end of that line: a "›_" badge, then "×n" if n > 1, then the value, up to 60ch with an ellipsis; tinted blue for log, amber for warn, red for error; the full text in a tooltip;
+- draws a chip at the end of that line: a "›_" badge, then "×n" if n > 1 ("×999+" above 999), then the value, up to 60ch with an ellipsis; tinted blue for log, amber for warn, red for error; the full text in a tooltip;
 - clears the chips only when the module really re-runs (same rule as the console);
-- moves chips with their lines as the text is edited.
+- moves chips with their lines as the text is edited, and drops a chip when its line no longer holds a console call.
 
 The source text of every `console.log`-style call is also drawn bold blue in the editor.
 
@@ -479,7 +480,7 @@ The preview column becomes a **server panel**:
 - A log pane: numbered lines of the process's output, auto-scrolled to the end. Empty: "Runs in Node on this machine. Press start; console output appears here."
 - The panel polls the status every second while mounted.
 
-Server cells never enter any sandbox or link graph; a component cell calls them over HTTP at `http://localhost:<port>`.
+Server cells never enter any sandbox or link graph; a component cell calls them over HTTP at `http://localhost:<port>`. The process id must be unique per notebook and cell, so a duplicated notebook does not share a process with the original.
 
 ### 5.13 Diagnostics list
 
@@ -515,13 +516,21 @@ A cell's links are found by scanning its code for import specifiers that start w
 
 The result feeds the links row (5.4), the sandbox file graph, and the Claude context.
 
+The original scans with patterns rather than a parser. The rebuild should read imports from a real parse, so that:
+- `import … from`, `export … from`, side-effect imports and dynamic `import("x")` all count;
+- comments and ordinary strings do not;
+- renames rewrite import specifiers only, never an equal string elsewhere in the code.
+
 ### 6.3 Package dependencies
 
 Bare import specifiers in a cell (and, in all-linked mode, in every cell it carries) become sandbox dependencies at version `latest`. Rules:
 - Scoped packages keep two segments (`@scope/name`), others one (`lodash/fp` → `lodash`).
 - `react` and `react-dom` are skipped (the template has them).
 - Dynamic `import("x")` counts too.
-- Names that match sibling cells are dropped (6.1). In project mode, names that start with a tsconfig alias prefix are dropped.
+- Names that match sibling cells are dropped (6.1).
+- In project mode, any specifier that matches a tsconfig alias is dropped. Test the whole specifier, before it is shortened to a package name; otherwise an alias whose prefix is one symbol and a slash is taken for a package.
+- Type-only imports need types (8.3) but should not become sandbox dependencies.
+- Node built-ins (`fs`, `node:fs` …) and package-internal names (starting with `#`) are never packages to fetch or install.
 
 ### 6.4 Files seeded into every sandbox
 
@@ -544,6 +553,7 @@ The sandbox's `files` and dependency list are read only when it mounts. Later ch
 The preview iframe runs on the bundler's public origin, which browsers' local-network rules stop from fetching `localhost`. So:
 - The shim seeded into every sandbox replaces `fetch`. For URLs on `localhost`, `127.0.0.1` or `[::1]` (and only when running inside a frame), it serialises the request (method, headers, text body) and posts `{type: "rn-fetch", id, url, method, headers, body}` to the parent page, then waits for `{type: "rn-fetch-result", id, status, statusText, headers, body}` or `{…, error}` and builds a real `Response` from it (no body for 101, 204, 205, 304). Errors become a `TypeError("Failed to fetch <url>: <error>")`. Other URLs use the real fetch.
 - The notebook page listens for `rn-fetch` messages, checks the URL is local, performs the fetch itself and posts the result back to the frame that asked.
+- **Must:** the page answers only its own mounted preview frames. It refuses the app's own origin and port under every local name, and allows only the ports of server cells that are running, or ports the user has allowed. Preview code includes third-party packages, so treat every message as untrusted. Do not follow redirects to an address that would itself be refused.
 - Server cells still need CORS enabled, because the notebook page and the server cell's port are different origins.
 
 ---
@@ -584,19 +594,23 @@ Under the notebook header:
   - `.tsx .jsx` → component;
   - `.ts .js .mjs .mts` → script;
   - `.css` → css.
+- The walk stops after 2000 files of any kind. The rebuild must say so in the banner; the original stops silently.
 - Skipped unless opened by name (7.5): declaration files (`.d.ts`), tests, specs and stories (`.test.*`, `.spec.*`, `.stories.*`), config files (`*.config.*`) and `vite-env.d.ts`.
-- A file opened by name with a text extension (md, mdx, json, jsonc, txt, svg, html, yml, yaml, toml, xml, csv, env, sh, graphql, ini, conf, cjs, cts), no extension, or a dot-name becomes a **text** cell.
+- A file opened by name with a text extension (md, mdx, json, jsonc, txt, svg, html, yml, yaml, toml, xml, csv, env, sh, graphql, ini, conf, cjs, cts) or no extension becomes a **text** cell.
+- Dot-files and files in the skipped folders are in the tree but outside the walk, so the original cannot open them. The rebuild should read a file opened by name directly, whatever the walk skips, or show it as not openable.
 - Files over 1 MB are skipped.
 - `.svg .json .md .txt` files up to 200 KB (except package.json, package-lock.json and tsconfig.json) are loaded as **assets**, keyed by sandbox path, so imports of them resolve.
-- tsconfig `compilerOptions.paths` (from tsconfig.json, tsconfig.app.json or jsconfig.json; comments and trailing commas tolerated; only `prefix/*` → `target/*` patterns inside the project) become **aliases**: import prefix → sandbox prefix (for example `~/` → `/src/app/`).
+- tsconfig `compilerOptions.paths` (from tsconfig.json, tsconfig.app.json or jsconfig.json; comments and trailing commas tolerated; only `prefix/*` → `target/*` patterns inside the project) become **aliases**: import prefix → sandbox prefix (for example `@/` → `/src/app/`).
 - A **tree** of every file (except `node_modules` and `.git`, at most 3000) is returned for the project files panel.
 
 **Merging with stored metadata:** the notebook file stores only cell metadata, keyed by path. On read:
 - every scanned file becomes a cell carrying its code;
 - a file already known keeps its stored id, metadata (notes, flags, answers, refs …) and position;
 - new files slot in: ordinary components before the first **entry file**, entry files at the end, and files opened from the tree at the very bottom (entry files are those named root, app, main, index, routes, entry.client or entry.server, case-insensitive, not css);
-- cells whose file is gone are dropped;
+- cells whose file is gone are dropped, with their metadata on the next save;
 - a new cell's id is derived from its path (a readable slug plus a hash, `f-<slug>-<hash>`), so ids are stable across scans even before the first save.
+
+**When a scan fails (Must):** show the reason in the banner, keep the stored metadata, and refuse to save the notebook's cells until a scan succeeds. An empty cell list that comes from an error must never replace stored notes, answers and flags.
 
 **Names:** a project cell's name is its file name without extension (and without `.module`); names need not be unique (two folders may both hold `index.tsx`), paths are.
 
@@ -616,12 +630,15 @@ Under the notebook header:
 
 ### 7.4 Saving project notebooks
 
-On every save (PUT) of a project notebook the server:
-1. gives any cell without a path one, from its folder, name and kind (`.module.css` for css, `.ts` for script, `.tsx` otherwise), and creates that file;
-2. writes each cell's code to its file, unless the file on disk changed since the server last read or wrote it: then it leaves the file alone and reports it as a **conflict**;
-3. stores the notebook without any code and without the scan-only fields (assets, aliases, tree, error).
+On every save (PUT) of a project notebook the server must, in this order:
+1. check the notebook's own mtime (14) and refuse a stale save before touching any file;
+2. give any cell without a path one, from its folder, name and kind (`.module.css` for css, `.ts` for script, `.tsx` otherwise), and create that file;
+3. write each cell's changed code to its file, unless the file on disk is no longer the version this client loaded: then leave the file alone and report it as a **conflict**;
+4. store the notebook without any code and without the scan-only fields (assets, aliases, tree, error).
 
-The client shows conflicts in the banner: "Not written — changed on disk outside the notebook: <paths>. Rescan to load the disk version (your edit here is kept in the editor until then)."
+**Conflict baseline (Must).** The client sends, for each changed cell, the version (a content hash or mtime) of the file it loaded, and the server compares that with the disk. The original keeps the baseline in server memory and renews it on every scan, so it is lost when the server restarts and moves when another tab reads the notebook. A file deleted elsewhere is also a conflict; saving must not quietly create it again.
+
+The client shows conflicts in the banner: "Not written — changed on disk outside the notebook: <paths>. Rescan to load the disk version (your edit here is kept in the editor until then)." The banner stays while any conflict is open.
 
 ### 7.5 Opening, creating and duplicating files
 
@@ -638,13 +655,15 @@ The client shows conflicts in the banner: "Not written — changed on disk outsi
 ### 8.1 Behaviour
 
 - On by default; **types: on/off** toggles it (per browser).
-- Every cell (except text) goes into one TypeScript program at its sandbox path, so cross-cell imports are checked exactly as they resolve in the sandbox.
+- Every cell (except text) goes into one TypeScript program at its sandbox path, so relative and root-absolute imports are checked exactly as they resolve in the sandbox. The original does not tell the checker about tsconfig aliases, so an alias import is treated as a missing package and typed `any`. The rebuild should pass the aliases as path mappings.
 - A cell with no `import` or `export` gets an `export {}` appended (so cells do not clash on shared global names); positions are unaffected.
 - A css cell is represented by a generated `<path>.d.ts` declaring its real class names (`readonly` string properties), so `styles.cardd` is an error. A wildcard declaration for `*.module.css` covers imports typed before the cell exists.
 - In project mode, an ambient declaration file gives svg, png, jpg, jpeg, gif and webp imports a string default, json an `unknown` default, and `*.css` a module.
-- Compiler options: target ES2022; libs es2022, dom and dom.iterable; ESNext modules with bundler resolution; `react-jsx`; strict; esModuleInterop; synthetic default imports; JSON modules; isolated modules; skipLibCheck; allowJs; no emit.
+- Compiler options: target ES2022; libs es2022, dom, dom.iterable and the decorators libs; ESNext modules with bundler resolution; `react-jsx`; strict; esModuleInterop; synthetic default imports; JSON modules; isolated modules; skipLibCheck; allowJs; no emit.
 - Results map back to cells by path and show as lint marks, the "✖ n" header count and the diagnostics list (5.13). Each diagnostic has `from`, `to` (clamped to the current document), `line`, `col`, `severity` (error, warning, info), `message` and `code`.
 - The checker only reports. Previews run regardless of type errors.
+- Text cells are skipped entirely, and their contents are not scanned for packages. A css cell's diagnostics are those of its generated declaration.
+- Turning types off clears every diagnostic.
 
 ### 8.2 Timing
 
@@ -653,11 +672,28 @@ A check runs after the delays in 5.10. A newer edit supersedes a check in flight
 ### 8.3 Package types
 
 - On first use the worker is created and the dev server's TypeScript lib files are loaded (the es2022 and dom libs, following their `/// <reference lib>` links). Status: "loading TypeScript…".
-- Before each check, every package imported by any non-css cell (plus react and react-dom) must have types. For each package not yet loaded this page: status "installing types: <pkg>…", then `GET /api/types/pkg/<name>`.
-- The server finds the package in `notebooks/.deps/node_modules` or the app's own `node_modules`. If it is missing it runs `npm install --no-audit --no-fund --ignore-scripts --save <pkg>@latest` in `notebooks/.deps/` (creating a minimal private package.json there), with a 3-minute timeout, deduplicating concurrent installs of the same package. If the package ships no declarations it also tries to install `@types/<name>` (`@scope/name` → `@types/scope__name`).
+- Before each check, every package imported by any non-css cell (plus react and react-dom) must have types. For each package not yet loaded this page: status "installing types: <pkg>…", then `GET /api/types/pkg/<name>`, and if it is not on disk, `POST /api/types/install`.
+- The server finds the package in `notebooks/.deps/node_modules` or the app's own `node_modules`. To install one, it runs `npm install --no-audit --no-fund --ignore-scripts --save <pkg>@latest` in `notebooks/.deps/` (creating a minimal private package.json there), with a 3-minute timeout, deduplicating concurrent installs of the same package. If the package ships no declarations it also tries to install `@types/<name>` (`@scope/name` → `@types/scope__name`).
 - It then collects `package.json` and every `.d.ts`/`.d.mts`/`.d.cts` of the package and, breadth-first, of its dependencies, peer dependencies and their `@types` packages that are already on disk, into one map of virtual paths (`/node_modules/<pkg>/…`). It returns `{pkg, version, files, packages}` and caches it in `notebooks/.deps/.types-cache/<pkg>.json`, keyed by version.
 - A package with no declarations anywhere (or that failed to install) is declared as `any` (`declare module "<pkg>"` and `"<pkg>/*"`), so its imports do not flood the cell with "cannot find module". The failure is shown in the top bar status.
+- Installs for several packages run in parallel. A failed package should be tried again on the next Ctrl+S or when its import changes; the original waits for a page reload.
 - After that, checking never calls the server; edits stay in the browser.
+- **Which names may be installed (Must):** only valid npm names that the user's code really imports, and never sibling cell names, aliases, Node built-ins or `#` names. Wait until the import line is complete. The server applies the same rules itself, checks that the package exists before installing, and installs only on a guarded `POST` (13.4), never as a side effect of a `GET`. Consider asking before the first install of a package.
+
+### 8.4 The checking worker
+
+- The page and the worker exchange messages that carry an id, and each reply repeats it:
+  - `set {files}`: add or replace files → `ok`;
+  - `remove {paths}` → `ok`;
+  - `check {paths}` → `result {diagnostics by path}`;
+  - any failure → `error {message}`. The worker sends `ready` once loaded.
+- The worker never uses the network. The page fetches the libs and package bundles and passes them in.
+- Files live in memory, each with a version that rises only when its text changes, so unchanged files are not analysed again.
+- The program's root files are the cells and the stub declarations (under `/stubs/`). Lib and package files come in only when something refers to them.
+- Files of deleted or renamed cells are removed before each check.
+- A check returns syntax and semantic diagnostics. A chained message is flattened to one text with line breaks.
+- The checker's phases are idle, loading, installing, ready and error.
+- The worker failing to load, or crashing, must lead to the error phase with a way to retry. It must not leave "loading TypeScript…" on screen.
 
 ---
 
@@ -674,7 +710,7 @@ On any cell that is neither a hidden answer nor a practice cell:
 - "Practice (quiz|hint): <Name>", then the reference's text block, line by line, as the task.
 - Hint only: "Hints:" with "- the reference uses: <hooks>" (the built-in React hooks the reference calls, in source order) and each line of the reference's **hint** field.
 - An import of those hooks from react (or `useState` if none).
-- Hint only: every **exported function signature** of the reference (`export function name<T>(…): R` and `export const name = (…) =>`, up to the body, whitespace collapsed, at most 400 characters), each with a body that throws "<name>: not implemented" under a `// TODO`. The default export is skipped.
+- Hint only: every **exported function signature** of the reference (`export function name<T>(…): R` and `export const name = (…) =>`, up to the body, whitespace collapsed, at most 400 characters), each with a body that throws "<name>: not implemented" under a `// TODO`. The default export is skipped. Take signatures from a parse: pattern matching cuts them short at the first brace of a destructured object parameter or an object return type.
 - A component reference ends with a default-exported `Demo` saying "Write <Name> above, then use it here." (quiz) or "Wire <Name> up here." (hint). A script reference ends with a `console.log`. A css reference gets a `.todo` rule.
 
 **The hidden-answer strip** reads "answer hidden — practise in the cell below" (or "… the practice cell is folded away (▸ above)") and offers:
@@ -706,12 +742,13 @@ When one exists, the cell header shows **▶ test**:
 ### 9.4 Reference columns
 
 Any cell can show other cells (from this notebook or any other) read-only beside it:
-- **⊕ ref** opens the **reference picker** under the text row: a filter input ("filter by notebook or cell name…") and two columns, notebooks on the left (with matching cell counts) and the selected notebook's cells on the right (name plus the first line of its text). A notebook whose name matches keeps all its cells; otherwise only cells whose name matches remain. The current cell is never offered. Every other notebook is read once when the picker opens. Escape or an outside click closes it. Picking a cell adds the reference (no duplicates).
+- **⊕ ref** opens the **reference picker** under the text row: a filter input ("filter by notebook or cell name…") and two columns, notebooks on the left (with matching cell counts) and the selected notebook's cells on the right (name plus the first line of its text). A notebook whose name matches keeps all its cells; otherwise only cells whose name matches remain. The current cell is never offered. Every other notebook is read once when the picker opens ("loading…" until then; "no matches" when the filter finds nothing). Escape or an outside click closes it. Picking a cell adds the reference (no duplicates).
 - The referenced cell's **text** appears as a column beside this cell's text block: a header "<notebook> › <cell>" with collapse, **open that notebook** (↗) and **remove** (✕); then its text, or "(no text — its code is beside this cell's code)", "loading…", "notebook not found" or "cell not found".
 - Its **code** appears as a column between this cell's editor and preview: a header (collapse caret, the cell name, a **preview** toggle, and a subtitle with its notebook), then a read-only editor with line numbers. With **preview** on, the referenced cell runs in its own sandbox, built with its own notebook's mode, links and settings, and its preview shows under its code. Without it, no bundler starts, so references are cheap.
 - Collapsed references shrink to a strip. Both the collapsed and preview states are saved per reference.
 - Referenced notebooks are cached and re-read when the listing reports a newer modification time.
 - A backstage cell's text stays hidden from text columns, but its code column still shows.
+- **References must follow their target.** They store a notebook file id and a cell id, for cells of the same notebook too. Renaming, moving or duplicating a notebook, or renaming a folder, must update them everywhere: in the original they keep the old path, and then read "notebook not found" or show the old copy. Storing an empty file id for "this notebook" settles the common case, including answer and tests columns.
 
 ---
 
@@ -749,6 +786,9 @@ The newest answer stays scrolled into view while it streams. The log is at most 
 - One Claude session per panel. The first question starts a new session id; later ones resume it, so follow-ups ("and why does that fix it?") make sense.
 - Successful answers are saved into the cell (`answers` plus `askSession`), so reopening the panel or reloading the page shows them instead of asking again, and follow-ups resume the saved session.
 - On a failure the session is discarded and the next question starts a fresh one with full context.
+- An answer that finishes after the panel was closed should still be saved; the original loses it.
+- Only a failure to reach the service turns the health indicator to "not running". Other failures show in the turn alone.
+- The request body is capped at 2,000,000 characters.
 
 **Line references and arrows:**
 - In answers, "line 12", "lines 3-5", "lines 3 to 5", "line 12:4" and "L12" become highlighted chips (blue, dashed underline). Hover brightens; click moves the editor's cursor to that line and centres it.
@@ -768,7 +808,7 @@ The server builds one prompt from:
 6. For a practice exercise: the exercise (the reference's text block, or "infer it from the reference solution"), the author's hints, and the numbered reference solution (at most 6000 characters), marked hidden from the learner.
 7. Up to 30 TypeScript diagnostics as "line L:C — message (TSnnnn)".
 8. The preview error, at most 2000 characters.
-9. The cells it imports, at most 6000 characters in total.
+9. The cells it imports, at most 6000 characters in total. These must be the cells its import graph reaches, in every mode, with aliases resolved, and never a hidden answer (other than as item 6). The original sends every other cell in all-linked mode.
 
 ### 10.3 The notebook Ask Claude panel
 
@@ -784,11 +824,12 @@ A conversation about the whole notebook, separate from the per-cell panels, save
 
 **Thread:** rows of "you" and "claude" turns. Questions are numbered 1, 2, 3 in a gutter; answers show the same number only with # on. Answers render as Markdown; an error shows in red; an empty answer shows the status ("starting Claude…", "queued, position n") or "…". The thread follows a growing answer unless the reader has scrolled up (more than 40px from the bottom). With more than one answer, floating ▲ ▼ buttons jump from one answer's top to the previous or next (smooth, or instant under reduced motion).
 
-**Input:** a 2-row textarea ("Ask about this notebook… (Enter sends, Shift+Enter for a new line)"), and **ask**, which becomes **stop** while busy (aborts the request; an answer with no text yet then reads "stopped").
+**Input:** a textarea that grows with its text up to 40% of the window ("Ask about this notebook… (Enter sends, Shift+Enter for a new line)", or "Ask anything…" in general mode), and **ask**, which becomes **stop** while busy (aborts the request; an answer with no text yet then reads "stopped").
 
-**Request** (`POST /api/ask`, local requests only): `{notebook (name), cells (text), question?, history [{role, text}], general?, blunt?}`.
-- `cells` is every non-backstage cell as "## Cell i: <path or name>", its text block and its code in a fence.
-- The server keeps the last 8 turns (1000 characters each) and the first 60,000 characters of cells.
+**Request** (`POST /api/ask`): `{notebook (name), cells (text), question?, history [{role, text}], general?, blunt?}`.
+- `cells` is every non-backstage cell as "## Cell i: <path or name>", its text block and its code in a fence. Hidden answers (`answerHidden`) must be left out as well; the original sends them.
+- The server keeps the last 8 turns (1000 characters each), the first 60,000 characters of cells and the first 4000 of the question. The turns go along in both modes; the cells only in notebook mode.
+- With no question it is the overview request; the thread then shows "Explain this notebook." as the question.
 - The prompt tells Claude to work only from the material and what it knows (no tools, no files, no commands), to write for a side panel (plain and direct, no preamble or sign-off, 2–4 sentences or up to 5 bullets unless asked for detail), and to name a cell when it means one. Blunt mode appends an override for maximum brevity.
 
 The panel is remounted per notebook, which also aborts an answer under way. Opening it from the top bar focuses its input.
@@ -808,17 +849,28 @@ The panel is remounted per notebook, which also aborts an answer under way. Open
   - `{type: "text", text}` (repeated; append)
   - `{type: "done", text}` (the whole answer; replaces the streamed text)
   - `{type: "error", error, code}`
-- `/api/ask` stops writing if the browser disconnects.
+- **Cancelling (Must):** when the browser disconnects from `/api/ask` or `/api/explain` (stop, closing the panel, leaving the notebook), the server ends the job by closing its WebSocket, whether the job is queued or running. Detect this from the response stream closing before it has finished; the request stream is already done once its body is read. In the original, stop only ends the display and the job runs on.
 
 ### 10.5 Markdown rendering
 
-A deliberately small renderer for Claude's answers. It builds elements, never raw HTML, so model output cannot inject markup. It supports:
-- paragraphs;
-- headings (levels 1–2 render as one size, 3–4 as a smaller one);
-- "-", "*", "•" and "1." / "1)" lists, with indented continuation lines;
-- fenced code blocks (with the language kept as a data attribute);
-- inline code, bold and italic;
-- optionally, the line-reference chips of 10.1.
+A deliberately small renderer for Claude's answers. It builds elements, never raw HTML, so model output cannot inject markup.
+
+**Blocks:**
+- Fenced code: the fence may be indented; the language is kept as a data attribute. A fence with no end runs to the end of the text, so a streaming answer renders properly.
+- Headings, levels 1–4: 1–2 render as one size, 3–4 as a smaller one.
+- Lists: "-", "*" or "•" for bullets, "1." or "1)" for numbers. A line indented two or more spaces continues the item above.
+- Paragraphs: consecutive lines are joined with a space.
+
+**Inline:** code first, then bold (`**`), then italic (`*`). Underscores are not emphasis.
+
+**Not supported, shown as typed:** links, tables, quotes, rules, images.
+
+**Line references** (10.1) are matched case-insensitively in text, never inside code: "line 12", "lines 3-5" (hyphen or dash), "lines 3 to 5", "lines 3 and 5", "line 12:4", "L12". The first number is the target.
+
+The rebuild should also do these, which the original gets wrong:
+- keep a numbered list's own numbers when a blank line or a code block interrupts it (the original starts again at 1, which spoils step-by-step tutorials);
+- nest indented lists, and keep bullets and numbers apart when they mix;
+- allow inline code inside bold.
 
 ---
 
@@ -876,13 +928,13 @@ A rail with a filterable library of named code examples, shared by every noteboo
 
 ### 12.2 Files flyout
 
-Files on this machine, sliding in from the left edge (520px wide, 1040px when a preview sits beside the list; 0.2 s slide). Closes on Escape, on its toggle, or on a click outside it.
+Files on this machine, sliding in from the left edge (520px wide, 1040px when a preview sits beside the list; 0.2 s slide). Opening it focuses the search box. Closes on Escape, on its toggle, or on a click outside it.
 
 **Head:** "files", then **back** and **forward** (Ctrl+Left / Ctrl+Right, except inside a text box that has text), **up one folder**, close.
 
 **Places:** buttons **home**, **Downloads**, **project** (the app's root), then up to 8 **typed places**, each in its own tint with a × to remove it. A folder typed into the path box and loaded successfully (and not one of the fixed three) becomes a typed place.
 
-**Path row:** an editable path (Enter loads it; `~` is home; relative paths are relative to the app's root) and **copy** (copies the current folder's path; "copied").
+**Path row:** an editable path (Enter loads it; a leading tilde means the home folder; relative paths are relative to the app's root) and **copy** (copies the current folder's path; "copied").
 
 **Search row:** "Search names in this folder and below…" and **↑ up**. Searching (200 ms after typing stops; a newer keystroke cancels the walk under way) shows "searching…", then "n found", plus "(stopped early: <reason>; search a smaller folder)" when truncated.
 
@@ -892,7 +944,7 @@ Files on this machine, sliding in from the left edge (520px wide, 1040px when a 
 - a caret on folders opens them in place (indented 16px per level) and closes them again;
 - a coloured type icon (folder amber, code violet, data green, doc slate, pdf red, image pink, media orange, archive brown, notebook teal);
 - the name ("/" after folders) and, in search results, the folder it is in;
-- meta: size (B/KB/MB, or KB with 1 KB as the minimum when that setting is on) and a relative time, with the full date in a tooltip.
+- meta: size (B/KB/MB, or KB with 1 KB as the minimum when that setting is on) and a relative time, with the full date in a tooltip. The relative time goes on to months and years.
 - Clicking a folder goes into it; clicking a file previews it. Empty folder: "Empty folder."
 
 **Preview:** the file name (plus "(first 200 KB)" when truncated); a placement switch **under / left / right** (remembered); **copy path**; **insert path** (puts the path, as a quoted string, at the cursor of the cell editor last typed in, then closes the flyout; disabled when there is none); ×. Binary files show "Not a text file, so there is nothing to show."; text shows in a `<pre>`.
@@ -910,19 +962,44 @@ The current folder is remembered across reloads; back/forward history lasts unti
 
 ### 12.4 Tailwind class completion
 
-Active only when the notebook has Tailwind on, and only inside a string that is (transitively) the value of a `className` or `class` attribute or an argument of a class-joining helper (cn, clsx, cva and similar).
-- The catalogue comes from `GET /api/tailwind/classes`, built once (about 1 s) from the installed tailwindcss design system, so it matches the installed version: every utility, a deduplicated list of modifier sets (for example opacity steps), every variant (bare names like hover, group-hover, md), and theme colours.
-- Colour utilities show a swatch.
-- The info popup shows the CSS the class generates, fetched on demand from `GET /api/tailwind/css?c=<class>[,<class>…]` (at most 20 candidates, restricted to a safe character set).
-- Typing a variant such as "hover:" completes and reopens the list for what follows; "/" after a colour offers its opacity steps.
+Active only when the notebook has Tailwind on, and never in css cells. While active it replaces the editor's other completion sources.
+
+**Where it offers classes.** The cursor must be between the quotes of a string or template that is:
+- the value of a `className` or `class` attribute; or
+- an argument of a class-joining helper: `cn`, `cx`, `clsx`, `classnames`, `classNames`, `cva`, `tw`, `twMerge`, `twJoin`. The helper is recognised by the last part of its name (so `utils.cn` counts), and may also be a template tag.
+
+The string may sit inside arrays, objects, conditionals, logical or other binary expressions, templates and arrow functions. The search looks at most 10 syntax levels up.
+
+**When.** The word being completed runs from the last space, tab or line break to the cursor. Nothing is offered:
+- inside a template's `${…}` expression;
+- inside an unfinished arbitrary value (`[…`);
+- on an empty word, unless completion was asked for with the keyboard or the word follows a variant.
+
+**Matching and order:**
+- Variants are split off at the last ":" outside square brackets; the rest is matched against the utilities.
+- The catalogue (about 23,000 utilities) is first narrowed by a plain substring test, so typing stays quick.
+- Utilities come before variants; negative utilities rank lower.
+- Choosing a variant inserts it with its colon ("hover:") and reopens the list for what follows.
+- After "/", the list is that class's own modifiers (for example the opacity steps of a colour).
+
+**Display:** no type icons. Colour utilities show a small swatch, found by the longest theme colour name in the class, with or without a "/50" ending. An info popup shows the CSS the class generates, in 11px monospace, at most 460px wide. It is fetched on demand and cached per class.
+
+**Catalogue:** `GET /api/tailwind/classes`, fetched when the first editor with Tailwind mounts, and tried again later if that fails. The server builds it once (about 1 s) from the installed tailwindcss design system (its theme and utilities) and keeps it in memory, so it matches the installed version. A failed build is retried on the next request. It holds:
+- `classes: string[]`: every utility;
+- `mods: string[][]`: the distinct modifier lists;
+- `classMods: number[]`: for each class, its index in `mods`, or -1 for none;
+- `variants: string[]`: bare names such as hover, group-hover, md;
+- `colors: {name: value}`: theme colours.
+
+**Generated CSS:** `GET /api/tailwind/css?c=<class>[,<class>…]`, at most 20 classes, restricted to a safe character set. The answer must have one entry per class asked for, in order, with null for an unknown or refused one. Commas inside arbitrary values must survive, so repeat the parameter instead of splitting on commas.
 
 ### 12.5 Notebook management flows
 
-- **New notebook:** prompt "New notebook" (or "New notebook in <dir>/"), initial "Untitled", placeholder "Name, or folder/name for a subdirectory". A name containing "/" puts it in that folder. Validation rejects an empty name or one whose file exists. The new notebook has one starter component cell, all-linked mode, strict on, Tailwind off. Then it opens.
+- **New notebook:** prompt "New notebook" (or "New notebook in <dir>/"), initial "Untitled", placeholder "Name, or folder/name for a subdirectory". A name containing "/" puts it in that folder, and only the last part becomes the display name. Validation rejects an empty name or one whose file exists. The new notebook has one starter component cell, all-linked mode, strict on, Tailwind off. Then it opens.
 - **File names:** each "/"-separated segment is trimmed, characters other than word characters, spaces, "." and "-" become "-", leading and trailing dashes are dropped, at most 60 characters; empty, "." and ".." segments are removed; an empty base becomes "untitled". The suffix `.notebook.json` is added.
-- **Rename:** prompt with "Name, or folder/name to move it". Write the new display name (never including the folder) into the file, then move the file to match. If it was open, reopen it at the new path.
+- **Rename:** prompt with "Name, or folder/name to move it". Write the new display name (never including the folder) into the file, then move the file to match. If it was open, reopen it at the new path. References to it follow (9.4).
 - **Move:** prompt "Move "<name>" to folder", initial the current folder, blank for the top level; folders are created as needed.
-- **Duplicate:** "<name> copy", "<name> copy 2" … in the same folder; opens the copy.
+- **Duplicate:** "<name> copy", "<name> copy 2" … in the same folder; opens the copy. The copy gets fresh cell ids, with practice links and its references to its own cells mapped to them, and no Claude sessions, so nothing is shared with the original.
 - **Delete:** confirm "Delete "<name>"?" / "The file <file> will be removed from disk." (danger). If it was open, open the most recent remaining notebook.
 - **New folder:** prompt "New folder", "folder, or parent/folder to nest it"; segments must start with a word character and contain only letters, digits, spaces, ".", "_" and "-"; must not already exist.
 - **Rename folder:** every notebook inside moves with it; cannot move a folder inside itself or onto an existing one. The open notebook follows.
@@ -940,7 +1017,7 @@ Earlier versions kept notebooks in browser storage under one key. On a start wit
 ### 12.8 Claude-in-Browser jump (machine convention)
 
 Ctrl+click (Cmd+click; also the macOS Ctrl+click context menu) on the top-bar brand cancels the whole gesture in the capture phase and jumps to this project's tile in the "Claude in Browser" tool:
-1. `POST /api/cib/focus`. The server reads a launcher token from the user's config folder and asks the local launcher service (default port 16012) to focus the tile for this project's directory, with a 20 s timeout.
+1. `POST /api/cib/focus`. The server reads a launcher token from a file in <config-dir> when asked, never sends it to the browser, and asks the local launcher service (default port 16012) to focus the tile for this project's directory, with a 20 s timeout.
 2. If that fails, the page posts directly to the tool's host (`localhost:3131/goto?dir=…`, no-cors).
 At most one jump per 500 ms. Plain clicks are untouched. This is optional machine integration, not a core feature.
 
@@ -1034,40 +1111,48 @@ A file that cannot be parsed is still listed (with its base name and 0 cells) so
 | `rn:ttsVoice`, `rn:ttsRate` | read-aloud voice and speed |
 | `rn:ask-general`, `rn:ask-blunt`, `rn:ask-answer-numbers` | notebook Ask Claude toggles |
 | `rn:filesMinKb`, `rn:filesNumbered` | files flyout settings |
-| files flyout path, typed places, sort, preview placement | see 18 for the key names to fix |
+| `rn:filesPath`, `rn:filesPlaces`, `rn:filesSort`, `rn:filesPreview` | files flyout folder, typed places, sort, preview placement (the original uses other names, see 18) |
 
-All storage access must be wrapped, so blocked storage only loses preferences.
+All storage access must be wrapped, so blocked or full storage only loses preferences. Put it behind one small helper; the original wraps only some of it.
 
 ### 13.4 HTTP API
 
 All endpoints are JSON unless noted. Errors are `{error}` (plus `code` where stated) with a 4xx or 5xx status.
 
+**Request guard (Must), on every `/api/*` route, reads included:**
+- Accept only **local requests**: the socket's remote address is loopback, the `Host` header is the app's own localhost name and port, the `Origin` header is absent or exactly the app's own origin, and `Sec-Fetch-Site` is absent, "same-origin" or "none". Anything else gets 403 "Only available on this machine".
+- A request with a body must have `Content-Type: application/json`; otherwise 415. Cap body sizes.
+- A `GET` never changes anything: no installs, no processes, no writes.
+- Put the guard in one place, ahead of all routes, so a new route cannot miss it. This matters most for the routes that run code, install packages, read files or change project files.
+
 **Notebooks** (`/api/notebooks`; `:file` is the URL-encoded file id):
 - `GET /api/notebooks` → `{notebooks: [{file, name, cellCount, mode, modified (mtime ms)}], dirs: [folder ids]}`. Notebooks newest first; folders sorted.
 - `GET /api/notebooks/:file` → the notebook (in project mode merged with a fresh scan). Header `X-Notebook-Mtime`.
-- `PUT /api/notebooks/:file` with the whole notebook as the body → `{file, conflicts: [paths]}`. Creates folders as needed. Optional request header `X-Notebook-Mtime`: if the file's current mtime differs, refuse with 409 "Notebook changed on disk since it was loaded". Responds with the new mtime in the same header.
+- `PUT /api/notebooks/:file` with the whole notebook as the body → `{file, conflicts: [paths]}`. Creates folders as needed. Request header `X-Notebook-Mtime`: if the file's current mtime differs, refuse with 409 "Notebook changed on disk since it was loaded", before writing anything. The rebuild must require the header when the file exists (the original then writes unchecked), and refuse a create when the name is taken. In project mode the body also carries the file versions of 7.4. Responds with the new mtime in the same header.
 - `DELETE /api/notebooks/:file` → `{ok}`.
 - `POST /api/notebooks/:file/rename {file: target}` → `{file}`. 409 "A notebook with that name exists".
 - `POST /api/notebooks/mkdir {dir}` → `{dir}`.
 - `POST /api/notebooks/rename-dir {from, to}` → `{dir}`. 409 if the target exists; 400 "Can't move a folder inside itself".
-- `POST /api/notebooks/reveal {dir?}` → `{ok, dir}`. Local requests only (403 "Only available on this machine"); 500 "No file manager available".
+- `POST /api/notebooks/reveal {dir?}` → `{ok, dir}`. 500 "No file manager available".
 - Project mode (each 400 "Not a project-mode notebook" otherwise):
   - `POST …/:file/project-rename {from, to}` → `{ok}`;
   - `POST …/:file/project-duplicate {path}` → `{path}`;
   - `POST …/:file/project-create {path, content?}` → `{ok}`;
   - `POST …/:file/project-delete {path}` → `{ok}`.
+  - Every path must stay inside the project directory after symlinks are resolved. The same goes for scan reads and for writes on save.
 - 400 "Invalid notebook filename" for a bad path; 404 "Notebook not found".
 
 **Types:**
 - `GET /api/types/libs` → `{files: {"/lib/<name>": text}}`.
-- `GET /api/types/pkg/<name>` → `{pkg, version, files: {"/node_modules/…": text}, packages: [names]}`. 400 for an invalid npm name.
+- `GET /api/types/pkg/<name>` → `{pkg, version, files: {"/node_modules/…": text}, packages: [names]}`. 400 for an invalid npm name. `packages` must list only packages whose files are in the answer. Returns what is on disk; 404 when not installed.
+- `POST /api/types/install {pkg}` → the same shape, after installing under the rules in 8.3.
 
-**Tailwind:** `GET /api/tailwind/classes` → `{classes, mods, classMods, variants, colors}`; `GET /api/tailwind/css?c=a,b` → `{css: [string|null]}`.
+**Tailwind:** `GET /api/tailwind/classes` → `{classes, mods, classMods, variants, colors}`; `GET /api/tailwind/css?c=a&c=b` → `{css: [string|null]}` (12.4).
 
 **Claude:**
 - `GET /api/explain/health` → `{up, url, dir}`.
 - `POST /api/explain` (body in 10.1) → SSE stream (10.4). 400 if there is no question.
-- `POST /api/ask` (body in 10.3) → SSE stream. Local requests only.
+- `POST /api/ask` (body in 10.3) → SSE stream.
 
 **Speech:** `GET /api/speak`, `GET /api/voices`, `GET /api/speech/health` (11.5).
 
@@ -1079,15 +1164,13 @@ All endpoints are JSON unless noted. Errors are `{error}` (plus `code` where sta
 
 **Snippets:** `GET /api/snippets` → `{snippets}`; `PUT /api/snippets {snippets}` replaces the list (entries without an id are dropped; every field coerced to a string).
 
-**Files on this machine** (local requests only):
+**Files on this machine:**
 - `GET /api/files?path=` → `{path, root (app root), home, entries: [{name, kind: "dir"|"file", size, mtime}]}`. Hidden entries skipped; folders first, then by name; broken links skipped.
 - `GET /api/files/read?path=` → `{path, text, truncated, size, binary}`. At most the first 200,000 bytes; `binary` when the bytes read contain a NUL.
 - `GET /api/files/search?path=&q=` → `{path, results: [{name, path, rel, kind, size, mtime}], truncated, reason}`. Every word of `q` must appear in the path relative to the searched folder. Breadth-first (shallow folders first), skipping hidden folders, `node_modules` and `__pycache__`, not following symlinks, stopping at 200 results ("first 200 shown") or 5 s ("out of time"), and stopping when the browser disconnects.
-- Paths: `~` is home; absolute paths are taken as given; anything else is relative to the app root. 404 when missing.
+- Paths: a leading tilde means the home folder; absolute paths are taken as given; anything else is relative to the app root. 404 when missing.
 
 **Machine integration:** `POST /api/cib/focus` → `{success, …}` or 502 `{success: false, error}` (12.8).
-
-**"Local request"** means: the socket's remote address is loopback, the `Origin` header is absent or a localhost origin, and `Sec-Fetch-Site` is not "cross-site". It guards every endpoint that reads outside `notebooks/` or has side effects on the desktop.
 
 ---
 
@@ -1100,13 +1183,15 @@ There is no push channel between tabs. Instead:
 - A cell update whose values are identical to the current ones is ignored, so an editor echoing reloaded code never rewrites the file.
 - The pending save is flushed before opening another notebook, before renames, moves and folder renames, and on page hide (with `keepalive`, so it outlives the page).
 - After a successful save the notebook list is refreshed (cell counts and dates).
+- **One write at a time per file (Must).** If a change arrives while a save is under way, wait for it, take its new mtime, then save again. Otherwise a tab can be refused for its own earlier write.
+- **No edit is dropped (Must).** An edit stays pending until the server confirms it. A failed save is retried (with growing pauses, and on the next change). If the flush before opening another notebook fails, say so and stay, or let the user choose to leave without saving. Conflicts reported by a flush are shown like any others.
 
 **Optimistic concurrency (Must).**
 - The client remembers, per file, the mtime from the last read or write and sends it with every write.
-- If the server refuses with 409 (another tab, an editor or a script changed the file), the client reloads the disk version and shows "<file> changed on disk — reloaded it; your last edit here was not saved."
+- If the server refuses with 409 (another tab, an editor or a script changed the file), the client reloads the disk version and shows "<file> changed on disk — reloaded it; your last edit here was not saved." The message must survive the reload (4.6). The rebuild should keep the refused edit and offer it, for example as a copy.
 - Any other failure shows "save failed".
 
-**Project files.** Edits made to project files outside the notebook are protected separately: the server remembers the text it last read or wrote for each file, and a cell write onto a file that has changed since is skipped and reported as a conflict (7.4). **⟳ rescan** loads the disk version.
+**Project files.** Edits made to project files outside the notebook are protected separately: a cell write onto a file that has changed since this client loaded it is skipped and reported as a conflict (7.4). **⟳ rescan** loads the disk version.
 
 **Manual refresh.** The explorer's ⟳ re-lists notebooks; files moved by hand on disk appear then. Reference columns re-read their notebooks when the listing shows a newer mtime.
 
@@ -1124,7 +1209,7 @@ There is no push channel between tabs. Instead:
 - **Thumb-only scrollbars:** transparent track, a grey thumb at 45% opacity with 10px rounded ends, vertical bars 20px wide, horizontal 16px. Thin auto scrollbars in Firefox.
 - Controls that would clutter stay hidden until hover: the floating learning toolbar, notebook row actions, folder actions, snippet actions. They fade in over 0.3–0.35 s and keep their space so nothing jumps.
 - Tooltips on every icon and toggle, written as full sentences that state the current state and what a click does.
-- Calm motion: hover colour changes 0.18 s; flyouts slide 0.2 s; the quiz slide 0.35 s; smooth scrolling, instant under reduced motion.
+- Calm motion: hover colour changes 0.18 s; flyouts slide 0.2 s; the quiz slide 0.35 s; smooth scrolling, instant under reduced motion. The rebuild should respect reduced motion everywhere; the original does so only for the answer jumps and the recent flyout.
 - Light and dark themes, switchable, following the OS until chosen.
 
 ### 15.2 Type
@@ -1168,7 +1253,7 @@ There is no push channel between tabs. Instead:
 - pale tints become deep tints of the same hue (the active toggle fill becomes `#0a2250`);
 - dark accent text becomes light.
 
-The original generates its dark stylesheet from the light one with a script; a rebuild should use colour tokens and two token sets instead. A few hand-written dark tweaks cover the explorer action buttons and the files flyout.
+The original generates its dark stylesheet from the light one with a script; a rebuild should use colour tokens and two token sets instead. A few hand-written dark tweaks cover the explorer action buttons, the files flyout and Claude's turns in the Ask Claude panel.
 
 ### 15.4 Components
 
@@ -1186,7 +1271,9 @@ The original generates its dark stylesheet from the light one with a script; a r
 - **Settings popover:** 320px, square, 1px border, shadow 0 8px 24px at 14%.
 - **Dialog:** 420px max, 10px corners, shadow 0 16px 48px at 22%, backdrop 35% dark.
 - **Files flyout:** white, right border, shadow 4px 0 18px at 14%.
-- **Ask Claude panel:** white with a thick 10px light-grey (`#e6e9ed`) frame and 16px padding; uppercase 11px head with 0.06em letter spacing.
+- **Ask Claude panel:** white with a thick 10px light-grey (`#e6e9ed`) frame and 16px padding; uppercase 11px head with 0.06em letter spacing. Questions are `#fafbfc`, answers a warm `#fffaf0`, joined edge to edge with their question; numbers are 15px accent blue on `#e9f0fd` in a 32px gutter.
+- **Server panel:** dark in both themes (`#1e1f22`, bar `#26282c`), 12px text, green dot `#3ddc84`, errors `#ff8a80`.
+- **Column shares:** code 3 parts, preview 2; a reference column 3, or 5 with its preview on; a tests column 2, or 5 with its code shown.
 - **Console dock:** white, 1px top border, a light grey tab strip.
 - **Line arrows:** 1.5px accent strokes at 55% opacity; hot 2.5px at 100%; dim 8%.
 
@@ -1213,7 +1300,9 @@ The favicon is a blue (`#3b7ddd`) rounded square (7/32 corner radius) with a whi
 
 - The app binds to localhost on one port (the original uses 5177; pick an unused high port and record it). It has no login and is single-user.
 - No secrets: Claude access goes through the local Claude CLI via the socket service.
-- Endpoints that read outside `notebooks/`, launch desktop programs or ask Claude about a notebook accept local requests only (13.4).
+- Every endpoint accepts requests only from the app's own page on this machine (13.4). With no login, this guard is the only thing between any website the user visits and the machine, so it must be tested for every route, including cross-site form posts.
+- Preview code is untrusted. It must not be able to reach the app's own API, directly or through the localhost fetch bridge (6.6).
+- Project mode refuses the folders listed in 7.1 after resolving symlinks, and never reads or writes outside the chosen directory.
 - External processes the server may start:
   - `npm install` in `notebooks/.deps/` (types);
   - `node` for server cells;
@@ -1255,7 +1344,7 @@ The server is started **detached** and logs to `vite-dev.log` in the app root. S
 ### 16.4 Robustness
 
 - Every notebook read is normalised, so hand-edited and old files open.
-- Autosave survives switching notebooks and closing the tab (flush with keepalive).
+- Autosave survives switching notebooks and closing the tab (flush with keepalive). Browsers limit the size of keepalive requests, so large notebooks need a fallback, such as a draft in browser storage.
 - Stale writes are refused (mtime check) and project-file conflicts are reported, never silently overwritten.
 - The type checker never blocks the preview; an untyped or uninstallable package degrades to `any`.
 - A failed Claude turn resets the session so the next question starts clean.
@@ -1283,6 +1372,7 @@ Each milestone ends with something usable.
 - A Vite dev server with a notebooks middleware: list, read, write, delete, rename, folders, path validation.
 - `startup-ui.sh` and the notes file, detached logging.
 - Top bar, Notebooks panel (grouped, numbered, rename/move/duplicate/delete, folders, recent flyout), in-page dialogs.
+- The request guard (13.4), ahead of every route.
 - `?nb=` routing with history, scroll memory, autosave with flush and mtime conflict handling, normalisation.
 
 Exit: notebooks can be created, organised and edited as plain JSON files, safely across two tabs.
@@ -1302,7 +1392,7 @@ Exit: a notebook of independent components previews as you type without dropped 
 Exit: editing a cell updates every preview that imports it.
 
 **M4. Other kinds and the console.**
-- Script, css and server cells (with the Node runner and server panel); the localhost fetch bridge.
+- Script, css and server cells (with the Node runner and server panel); the localhost fetch bridge with its frame and port limits.
 - Console placements (below, right, column, dock), the clearing rule and size guard, inline logs and the console-call highlight.
 - Tailwind and strict-mode toggles.
 
@@ -1334,10 +1424,42 @@ Exit: a component cell can call a server cell's API; logs appear beside their li
 
 ## 18. Known oddities not to copy
 
-- **Hidden answers leak into the notebook Ask Claude panel.** It leaves out backstage cells (`hidden`) on the assumption that hidden cells are reference answers, but the hidden *answers* (`answerHidden`) are sent. Leave out cells with `answerHidden` too, as the README promises.
+### 18.1 Saving and data
+
+- **Warnings that vanish.** The messages about a stale write and about project-file conflicts are set, then cleared at once by the reload or list refresh that follows. Keep them up (4.6).
+- **Edits lost on a failed flush.** Opening another notebook drops the pending save before it is confirmed; if that write fails, the edit is gone and the status goes back to saved. A failed autosave is not retried until the next change. See 14.
+- **Overlapping saves.** A save that starts while another is under way sends the old mtime, so a tab can be refused for its own write. See 14.
+- **A stale project-mode save still writes files.** On PUT, the project files are written before the notebook's mtime check can refuse the request with 409. Check first, then write (7.4).
+- **Project conflict detection forgets.** Its baseline lives in server memory and is renewed by any scan, so after a server restart, or once another tab has read the notebook, an old edit can overwrite a newer file. Files deleted elsewhere come back on the next save. See 7.4.
+- **A failed scan can wipe metadata.** It is returned as an empty cell list, and a later save can store that list over the notes, answers and flags. See 7.3.
+- **Folder names are cleaned in project mode**, so a file in `app/(auth)/` is recorded under `app/auth`. Renaming it, or adding a cell below it, then uses the wrong folder. See 5.7.
+- **References do not follow** renames, moves, folder renames or duplicates, and duplicated notebooks share cell ids, server processes and Claude sessions with the original. See 9.4 and 12.5.
+- **Folder in the display name.** A notebook created as `folder/Name` keeps the whole text as its display name, and moving it later nests it wrongly. See 12.5.
+- **Old notebook files** lack newer fields until they are next saved. Normalisation covers it, but a rebuild could write a schema version to make migrations explicit.
+- **Scroll memory never forgets:** a `rn:scroll:<file>` key is kept for every notebook ever opened, including deleted and renamed ones. Prune keys for files that no longer exist.
+
+### 18.2 Imports, types and previews
+
 - **The README contradicts the code on all-linked mode.** The README says each sandbox contains only the cells it transitively imports; in all-linked mode the code puts every cell into every sandbox (only directory and project modes are transitive). Decide on one behaviour (transitive is cheaper) and document it.
-- **A stale project-mode save still writes files.** On PUT, the project files are written to disk before the notebook's mtime check can refuse the request with 409. Check staleness first, then write anything.
-- **Type installs accept any bare name.** The types endpoint npm-installs whatever bare specifier a cell contains, including half-typed names and names of sibling cells; the original's `.deps` holds junk packages such as "cell", "cells" and "src". Skip names that match cells, and consider a confirmation or a registry existence check before installing.
+- **Type installs accept any bare name**, including half-typed names and the names of sibling cells, so junk packages such as "cell", "cells" and "src" get installed. Follow the rules in 8.3.
+- **Imports are found by pattern**, so imports in comments count as packages, re-exports are missed, and Node built-ins in server cells are sent to the types installer. See 6.2 and 6.3.
+- **Aliases are only half supported.** A tilde-and-slash alias ends up in the sandbox's dependency list as a package named with a bare tilde, and the type checker treats every alias as an untyped package. See 6.3 and 8.1.
+- **The type checker does not recover.** A failed start or a failed package stays failed until reload, and a worker that cannot load leaves "loading TypeScript…" up for good. See 8.4.
+- **Hint skeletons are cut short** when a function takes a destructured object or returns an object type. See 9.1.
+- **Compact edits template strings:** it removes blank lines inside them, which changes what the code does. See 5.3.
+- **Some project files look openable but are not:** dot-files and files in skipped folders. See 7.3.
+- **Empty dock tabs** appear for docked cells that are not rendered. See 4.9.
+- **Server-cell shutdown handlers** register their own SIGINT and SIGTERM handlers that exit the process immediately after signalling children, which can pre-empt the dev server's own shutdown. Hook into the server's close instead.
+
+### 18.3 Claude
+
+- **Hidden answers leak into the notebook Ask Claude panel.** It leaves out backstage cells (`hidden`) on the assumption that hidden cells are reference answers, but the hidden *answers* (`answerHidden`) are sent. Leave those out too, as the README promises. The per-cell panel can also send them, as "imported" cells, in all-linked mode (10.2).
+- **Stop does not stop the job**, and closing the per-cell panel during an answer loses it. See 10.1 and 10.4.
+- **Any failed answer reads as "claude: not running".** See 10.1.
+- **Numbered lists restart at 1** after a code block. See 10.5.
+
+### 18.4 Interface and leftovers
+
 - **The notebook Ask Claude "clear" uses the browser's native confirm**, unlike every other confirmation. Use the in-page dialog.
 - **Copied-in leftovers from a Python notebook app:** the files flyout stores its path, typed places, sort and preview placement under `python-notebook.*` keys; the file-type icons include a "python" kind; and "insert path" is commented as producing a Python string. Use the app's own `rn:` prefix and drop the Python specifics.
 - **Hard-coded machine paths:** the project directory for the Claude-in-Browser jump, the first candidate for the Claude socket folder, and the speech server's start hint are absolute paths for one machine. Read them from configuration.
@@ -1345,6 +1467,3 @@ Exit: a component cell can call a server cell's API; logs appear beside their li
 - **Confusing heavy-cell label:** the per-cell flag that means "compile only on Run" is labelled "start" / "▶ start: manual", which reads like a run button. Label it as what it is (for example "run on demand").
 - **The emoji-style glyphs** (⚛ in the brand, ☀/☾, ▤, ☰, ✂, ⚙ and others) stand in for icons. Use the SVG app mark and simple line icons instead.
 - **Inconsistent corners:** default buttons are rounded 6px but square in every header; banners 8px; dialogs 10px. Pick one rule.
-- **Scroll memory never forgets:** a `rn:scroll:<file>` key is kept for every notebook ever opened, including deleted and renamed ones. Prune keys for files that no longer exist.
-- **Server-cell shutdown handlers** register their own SIGINT and SIGTERM handlers that exit the process immediately after signalling children, which can pre-empt the dev server's own shutdown. Hook into the server's close instead.
-- **Old notebook files** lack newer fields until they are next saved. That is fine (normalisation covers it), but a rebuild could write a schema version to make migrations explicit.
